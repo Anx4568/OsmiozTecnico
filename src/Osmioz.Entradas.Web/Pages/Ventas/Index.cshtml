@@ -1,0 +1,75 @@
+@page
+@model Osmioz.Entradas.Web.Pages.Ventas.IndexModel
+@{
+    var esAdmin = User.IsInRole("Admin");
+    ViewData["Title"] = esAdmin ? "Todas las ventas" : "Mis ventas";
+}
+
+<h1 class="h3 mb-3">@ViewData["Title"]</h1>
+
+@if (Model.MensajeError is not null)
+{
+    <div class="alert alert-danger" role="alert">@Model.MensajeError</div>
+}
+else if (Model.Ventas!.Elementos.Count == 0)
+{
+    <p class="text-secondary">Todavía no hay ventas.</p>
+}
+else
+{
+    <div class="card shadow-sm">
+        <table class="table align-middle mb-0 tabla-ventas">
+            <thead>
+                <tr>
+                    <th scope="col">N.º</th>
+                    <th scope="col">Evento</th>
+                    @if (esAdmin)
+                    {
+                        <th scope="col">Vendedor</th>
+                    }
+                    <th scope="col">Fecha</th>
+                    <th scope="col" class="text-md-end">Entradas</th>
+                    <th scope="col" class="text-md-end">Total</th>
+                    <th scope="col">Estado</th>
+                    @if (esAdmin)
+                    {
+                        <th scope="col"><span class="visually-hidden">Acciones</span></th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var venta in Model.Ventas.Elementos)
+                {
+                    <tr>
+                        <td data-titulo="N.º">@venta.Id</td>
+                        <td data-titulo="Evento" class="text-break">@venta.Evento</td>
+                        @if (esAdmin)
+                        {
+                            <td data-titulo="Vendedor">@venta.Vendedor</td>
+                        }
+                        <td data-titulo="Fecha">@Zona.Mostrar(venta.Fecha)</td>
+                        <td data-titulo="Entradas" class="text-md-end">@venta.Cantidad.ToString("N0")</td>
+                        <td data-titulo="Total" class="text-md-end">@venta.ImporteTotal.ToString("C")</td>
+                        <td data-titulo="Estado">
+                            <span class="badge text-bg-@(venta.EstaAnulada ? "secondary" : "success")">@venta.Estado</span>
+                        </td>
+                        @if (esAdmin)
+                        {
+                            <td class="text-md-end">
+                                @if (!venta.EstaAnulada)
+                                {
+                                    <form method="post" asp-page-handler="Anular" asp-route-pagina="@Model.Pagina"
+                                          data-confirmar="¿Anular la venta n.º @venta.Id? Se devolverá al cupo: @venta.EntradasTexto. No se puede deshacer.">
+                                        <input type="hidden" name="id" value="@venta.Id" />
+                                        <button class="btn btn-outline-danger btn-sm">Anular</button>
+                                    </form>
+                                }
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <partial name="_Paginador" model="new Paginador(Model.Ventas.Pagina, Model.Ventas.TotalPaginas, [])" />
+}

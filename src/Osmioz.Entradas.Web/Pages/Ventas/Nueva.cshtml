@@ -1,0 +1,46 @@
+@page "{eventoId:int}"
+@model Osmioz.Entradas.Web.Pages.Ventas.NuevaModel
+@{
+    ViewData["Title"] = "Vender entradas";
+    var evento = Model.Evento!;
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-5">
+        <h1 class="h3 mb-3">Vender entradas</h1>
+        @if (Model.MensajeError is not null)
+        {
+            <div class="alert alert-danger" role="alert"><strong>La venta no se registró.</strong> @Model.MensajeError</div>
+        }
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h2 class="h5 text-break">@evento.Nombre</h2>
+                <dl class="row mb-3">
+                    <dt class="col-5">Fecha</dt><dd class="col-7">@Zona.Mostrar(evento.FechaCelebracion)</dd>
+                    <dt class="col-5">Precio</dt><dd class="col-7">@evento.PrecioEntrada.ToString("C")</dd>
+                    <dt class="col-5">Disponibles</dt><dd class="col-7">@evento.EntradasDisponibles.ToString("N0")</dd>
+                </dl>
+                @if (evento.SePuedeVender)
+                {
+                    <form method="post">
+                        <div class="mb-3">
+                            <label asp-for="Cantidad" class="form-label">Cantidad de entradas</label>
+                            <input asp-for="Cantidad" class="form-control form-control-lg" type="number" min="1" inputmode="numeric" autofocus
+                                   data-precio="@evento.PrecioEntrada.ToString(System.Globalization.CultureInfo.InvariantCulture)" />
+                            <span asp-validation-for="Cantidad" class="text-danger small"></span>
+                        </div>
+                        <p class="fs-5">Total: <strong id="total" aria-live="polite">–</strong></p>
+                        <button class="btn btn-primary w-100">Registrar venta</button>
+                    </form>
+                }
+                else
+                {
+                    <p class="mb-0">Este evento ya no admite ventas.</p>
+                }
+                <a class="btn btn-link w-100 mt-2" href="/Eventos">Volver a eventos</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }
