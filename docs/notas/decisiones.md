@@ -16,3 +16,7 @@ resumen: Interpretación de los puntos abiertos del enunciado.
 - **Eventos inactivos o pasados:** se listan con su estado, pero no se pueden vender.
 - **Capacidad:** no puede bajar de lo ya vendido; editar el evento usa el mismo bloqueo que la venta.
 - **Anulación en eventos pasados:** permitida, porque el enunciado no la limita.
+- **Tras vender:** se muestra el comprobante (`/Ventas/Detalle/{id}`) con el cupo que queda en ese momento y los
+  siguientes pasos. Es una redirección, así que recargar la página no repite la venta.
+- **Diseño:** cada evento es una entrada con talón perforado y el talón lleva el cupo; amarillo significa que se puede
+  vender. Es CSS propio en `wwwroot/css/site.css` sobre Bootstrap, sin fuentes ni librerías externas.

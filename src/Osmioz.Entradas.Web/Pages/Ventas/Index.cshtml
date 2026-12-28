@@ -5,7 +5,13 @@
     ViewData["Title"] = esAdmin ? "Todas las ventas" : "Mis ventas";
 }
 
-<h1 class="h3 mb-3">@ViewData["Title"]</h1>
+<div class="cabecera">
+    <h1>@ViewData["Title"]</h1>
+    @if (!esAdmin)
+    {
+        <a class="btn btn-primary" asp-page="/Eventos/Index">Vender entradas</a>
+    }
+</div>
 
 @if (Model.MensajeError is not null)
 {
@@ -13,11 +19,11 @@
 }
 else if (Model.Ventas!.Elementos.Count == 0)
 {
-    <p class="text-secondary">Todavía no hay ventas.</p>
+    <p class="vacio">@(esAdmin ? "Todavía no hay ventas registradas." : "Todavía no tienes ventas. Elige un evento para registrar la primera.")</p>
 }
 else
 {
-    <div class="card shadow-sm">
+    <div class="hoja">
         <table class="table align-middle mb-0 tabla-ventas">
             <thead>
                 <tr>
@@ -40,8 +46,8 @@ else
             <tbody>
                 @foreach (var venta in Model.Ventas.Elementos)
                 {
-                    <tr>
-                        <td data-titulo="N.º">@venta.Id</td>
+                    <tr class="@(venta.EstaAnulada ? "anulada" : null)">
+                        <td data-titulo="N.º"><a asp-page="/Ventas/Detalle" asp-route-id="@venta.Id" aria-label="Ver la venta n.º @venta.Id">@venta.Id</a></td>
                         <td data-titulo="Evento" class="text-break">@venta.Evento</td>
                         @if (esAdmin)
                         {
@@ -51,7 +57,7 @@ else
                         <td data-titulo="Entradas" class="text-md-end">@venta.Cantidad.ToString("N0")</td>
                         <td data-titulo="Total" class="text-md-end">@venta.ImporteTotal.ToString("C")</td>
                         <td data-titulo="Estado">
-                            <span class="badge text-bg-@(venta.EstaAnulada ? "secondary" : "success")">@venta.Estado</span>
+                            <span class="estado @(venta.EstaAnulada ? "estado-anulada" : null)">@venta.Estado</span>
                         </td>
                         @if (esAdmin)
                         {

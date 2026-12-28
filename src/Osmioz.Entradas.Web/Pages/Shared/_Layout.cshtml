@@ -7,11 +7,11 @@
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
-<body class="bg-body-tertiary">
+<body>
     <header>
-        <nav class="navbar navbar-expand-md navbar-dark bg-dark mb-4">
+        <nav class="navbar navbar-expand-md navbar-dark barra">
             <div class="container">
-                <a class="navbar-brand fw-semibold" href="/">Osmioz Entradas</a>
+                <a class="navbar-brand" href="/">Osmioz Entradas</a>
                 @if (User.Identity?.IsAuthenticated == true)
                 {
                     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu"
@@ -25,7 +25,10 @@
                                 <a class="nav-link" asp-page="/Ventas/Index">@(User.IsInRole("Admin") ? "Todas las ventas" : "Mis ventas")</a>
                             </li>
                         </ul>
-                        <span class="navbar-text me-3">@User.Identity.Name · @User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value</span>
+                        <span class="navbar-text me-3">
+                            @User.Identity.Name
+                            <span class="rol">@User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value</span>
+                        </span>
                         <form method="post" asp-page="/Login" asp-page-handler="Salir">
                             <button class="btn btn-outline-light btn-sm">Cerrar sesión</button>
                         </form>
@@ -35,7 +38,7 @@
         </nav>
     </header>
 
-    <main class="container pb-5">
+    <main class="container">
         <partial name="_Avisos" />
         @RenderBody()
     </main>

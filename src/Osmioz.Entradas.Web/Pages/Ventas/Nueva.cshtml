@@ -5,41 +5,44 @@
     var evento = Model.Evento!;
 }
 
-<div class="row justify-content-center">
-    <div class="col-md-8 col-lg-5">
-        <h1 class="h3 mb-3">Vender entradas</h1>
-        @if (Model.MensajeError is not null)
-        {
-            <div class="alert alert-danger" role="alert"><strong>La venta no se registró.</strong> @Model.MensajeError</div>
-        }
-        <div class="card shadow-sm">
-            <div class="card-body">
-                <h2 class="h5 text-break">@evento.Nombre</h2>
-                <dl class="row mb-3">
-                    <dt class="col-5">Fecha</dt><dd class="col-7">@Zona.Mostrar(evento.FechaCelebracion)</dd>
-                    <dt class="col-5">Precio</dt><dd class="col-7">@evento.PrecioEntrada.ToString("C")</dd>
-                    <dt class="col-5">Disponibles</dt><dd class="col-7">@evento.EntradasDisponibles.ToString("N0")</dd>
-                </dl>
-                @if (evento.SePuedeVender)
-                {
-                    <form method="post">
-                        <div class="mb-3">
-                            <label asp-for="Cantidad" class="form-label">Cantidad de entradas</label>
-                            <input asp-for="Cantidad" class="form-control form-control-lg" type="number" min="1" inputmode="numeric" autofocus
-                                   data-precio="@evento.PrecioEntrada.ToString(System.Globalization.CultureInfo.InvariantCulture)" />
-                            <span asp-validation-for="Cantidad" class="text-danger small"></span>
-                        </div>
-                        <p class="fs-5">Total: <strong id="total" aria-live="polite">–</strong></p>
-                        <button class="btn btn-primary w-100">Registrar venta</button>
-                    </form>
-                }
-                else
-                {
-                    <p class="mb-0">Este evento ya no admite ventas.</p>
-                }
-                <a class="btn btn-link w-100 mt-2" href="/Eventos">Volver a eventos</a>
-            </div>
+<div class="columna">
+    <h1>Vender entradas</h1>
+    @if (Model.MensajeError is not null)
+    {
+        <div class="alert alert-danger" role="alert"><strong>La venta no se registró.</strong> @Model.MensajeError</div>
+    }
+
+    <article class="entrada @(evento.SePuedeVender ? null : "entrada-cerrada")">
+        <div class="entrada-cuerpo">
+            <h2>@evento.Nombre</h2>
+            <p class="fecha">@Zona.MostrarLarga(evento.FechaCelebracion)</p>
+            @if (evento.SePuedeVender)
+            {
+                <form method="post">
+                    <label asp-for="Cantidad" class="form-label">Cantidad de entradas a @evento.PrecioEntrada.ToString("C")</label>
+                    <input asp-for="Cantidad" class="form-control form-control-lg" type="number" min="1" inputmode="numeric" autofocus
+                           data-precio="@evento.PrecioEntrada.ToString(System.Globalization.CultureInfo.InvariantCulture)" />
+                    <span asp-validation-for="Cantidad" class="text-danger small"></span>
+                    <p class="total">Total <strong id="total" aria-live="polite">–</strong></p>
+                    <button class="btn btn-primary btn-lg w-100">Registrar venta</button>
+                </form>
+            }
+            else
+            {
+                <p class="mb-0">Este evento ya no admite ventas. Elige otro en la lista de eventos.</p>
+            }
         </div>
+        <div class="entrada-talon">
+            <partial name="_Cupo" model="evento" />
+            @if (!evento.SePuedeVender)
+            {
+                <span class="talon-estado">@evento.Estado</span>
+            }
+        </div>
+    </article>
+
+    <div class="acciones">
+        <a class="btn btn-link" href="/Eventos">Volver a eventos</a>
     </div>
 </div>
 

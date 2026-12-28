@@ -14,4 +14,6 @@ public class ZonaHoraria(IConfiguration configuracion)
     }
 
     public string Mostrar(DateTime utc) => ALocal(utc).ToString("dd/MM/yyyy HH:mm");
+
+    public string MostrarLarga(DateTime utc) => ALocal(utc).ToString("dddd d 'de' MMMM 'de' yyyy, HH:mm");
 }

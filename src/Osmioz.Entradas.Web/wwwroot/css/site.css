@@ -1,5 +1,447 @@
-/* En móvil cada venta se muestra como una ficha en lugar de una fila que obligue a desplazarse a los lados. */
+/* ---------- Colores y letra ---------- */
+:root {
+  --pino: #14483b;
+  --pino-oscuro: #0d3329;
+  --taquilla: #f5c431;
+  --niebla: #e4ece7;
+  --papel: #ffffff;
+  --tinta: #17241f;
+  --tinta-suave: #52625a;
+  --granate: #a3293a;
+  --linea: #c3d0c8;
+
+  /* Condensada como la letra impresa de una entrada. Bahnschrift viene con Windows; el resto son alternativas. */
+  --letra-titulo: Bahnschrift, "DIN Condensed", "Roboto Condensed", "Arial Narrow", sans-serif;
+
+  --bs-body-bg: var(--niebla);
+  --bs-body-color: var(--tinta);
+  --bs-link-color-rgb: 20, 72, 59;
+  --bs-link-hover-color-rgb: 13, 51, 41;
+}
+
+h1,
+h2,
+.navbar-brand,
+.cupo-numero,
+.precio,
+.total strong {
+  font-family: var(--letra-titulo);
+  font-stretch: condensed;
+  font-weight: 700;
+}
+
+h1 {
+  margin: 0;
+  font-size: 2.25rem;
+}
+
+h2 {
+  margin: 0;
+  font-size: 1.5rem;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+:focus-visible {
+  outline: 3px solid var(--tinta);
+  outline-offset: 2px;
+}
+
+/* ---------- Estructura ---------- */
+.barra {
+  margin-bottom: 2rem;
+  background: var(--pino);
+}
+
+.barra .navbar-brand {
+  font-size: 1.5rem;
+}
+
+.barra .nav-link,
+.barra .navbar-text {
+  color: #dbe8e1;
+}
+
+.barra .nav-link:hover {
+  color: var(--taquilla);
+}
+
+.barra :focus-visible {
+  outline-color: var(--taquilla);
+}
+
+.rol {
+  margin-left: .35rem;
+  padding: .1rem .5rem;
+  border: 1px solid currentColor;
+  border-radius: 1rem;
+  font-size: .8rem;
+}
+
+main {
+  padding-bottom: 4rem;
+}
+
+.cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.columna {
+  max-width: 40rem;
+  margin: 0 auto;
+}
+
+.columna h1 {
+  margin-bottom: 1rem;
+}
+
+.filtros {
+  margin-bottom: 2rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid var(--linea);
+}
+
+.hoja {
+  background: var(--papel);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.vacio {
+  padding: 2rem;
+  border: 2px dashed var(--linea);
+  border-radius: 6px;
+  color: var(--tinta-suave);
+  text-align: center;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem;
+  margin-top: 1.5rem;
+}
+
+/* ---------- Botones y campos (ajustes sobre Bootstrap) ---------- */
+.btn {
+  --bs-btn-border-radius: 4px;
+  --bs-btn-font-weight: 600;
+}
+
+.btn-primary {
+  --bs-btn-bg: var(--pino);
+  --bs-btn-border-color: var(--pino);
+  --bs-btn-hover-bg: var(--pino-oscuro);
+  --bs-btn-hover-border-color: var(--pino-oscuro);
+  --bs-btn-active-bg: var(--pino-oscuro);
+  --bs-btn-active-border-color: var(--pino-oscuro);
+  --bs-btn-disabled-bg: var(--pino);
+  --bs-btn-disabled-border-color: var(--pino);
+}
+
+.btn-outline-primary {
+  --bs-btn-color: var(--pino);
+  --bs-btn-border-color: var(--pino);
+  --bs-btn-hover-bg: var(--pino);
+  --bs-btn-hover-border-color: var(--pino);
+  --bs-btn-active-bg: var(--pino-oscuro);
+  --bs-btn-active-border-color: var(--pino-oscuro);
+}
+
+.btn-link {
+  --bs-btn-color: var(--pino);
+  --bs-btn-hover-color: var(--pino-oscuro);
+  --bs-btn-active-color: var(--pino-oscuro);
+}
+
+.btn-outline-danger {
+  --bs-btn-color: var(--granate);
+  --bs-btn-border-color: var(--granate);
+  --bs-btn-hover-bg: var(--granate);
+  --bs-btn-hover-border-color: var(--granate);
+}
+
+.form-label {
+  font-weight: 600;
+}
+
+.form-control,
+.form-control:focus {
+  background-color: var(--papel);
+}
+
+.form-control {
+  border-color: #8a9a92;
+  border-radius: 4px;
+}
+
+.form-control:focus {
+  border-color: var(--pino);
+  box-shadow: 0 0 0 3px rgba(20, 72, 59, .25);
+}
+
+.alert {
+  border: 0;
+  border-left: 6px solid var(--pino);
+  border-radius: 4px;
+  background: var(--papel);
+  color: var(--tinta);
+}
+
+.alert-danger {
+  border-left-color: var(--granate);
+  background: #f9e7e9;
+  color: #6d1624;
+}
+
+/* ---------- La entrada: cuerpo + talón perforado ---------- */
+.entradas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 27rem), 1fr));
+  gap: 1.5rem;
+}
+
+.entrada {
+  display: grid;
+  grid-template-columns: 1fr 9.5rem;
+}
+
+.entrada-cuerpo {
+  padding: 1.5rem;
+  background: var(--papel);
+  border-radius: 6px 0 0 6px;
+}
+
+.entrada-talon {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: .25rem;
+  padding: 1.5rem .75rem;
+  background: var(--taquilla);
+  border-left: 3px dashed var(--niebla);
+  border-radius: 0 6px 6px 0;
+  text-align: center;
+}
+
+/* Muescas de la perforación: dos círculos del color del fondo sobre la línea de corte. */
+.entrada-talon::before,
+.entrada-talon::after {
+  content: "";
+  position: absolute;
+  left: -13px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--niebla);
+}
+
+.entrada-talon::before {
+  top: -11px;
+}
+
+.entrada-talon::after {
+  bottom: -11px;
+}
+
+.entrada-cerrada .entrada-talon {
+  background: #cbd6d0;
+}
+
+.cupo-numero {
+  font-size: 2.75rem;
+  line-height: 1;
+}
+
+.cupo-texto {
+  font-size: .875rem;
+  line-height: 1.3;
+}
+
+.entrada-talon .btn,
+.talon-estado {
+  margin-top: .75rem;
+}
+
+.entrada-talon .btn {
+  width: 100%;
+}
+
+.talon-estado {
+  font-weight: 700;
+}
+
+.fecha {
+  margin: .35rem 0 0;
+  color: var(--tinta-suave);
+}
+
+.fecha::first-letter {
+  text-transform: uppercase;
+}
+
+.precio {
+  margin: 1rem 0 .75rem;
+  font-size: 1.5rem;
+}
+
+.ocupacion {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--niebla);
+  overflow: hidden;
+}
+
+.ocupacion span {
+  display: block;
+  height: 100%;
+  background: var(--pino);
+}
+
+.vendidas {
+  margin: .35rem 0 0;
+  font-size: .875rem;
+  color: var(--tinta-suave);
+}
+
+.entrada form .form-label {
+  margin-top: 1.25rem;
+}
+
+.datos {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: .35rem 1.25rem;
+  margin: 1rem 0;
+}
+
+.datos dt {
+  font-weight: 400;
+  color: var(--tinta-suave);
+}
+
+.datos dd {
+  margin: 0;
+}
+
+.total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 1rem 0;
+  padding-top: .75rem;
+  border-top: 1px solid var(--linea);
+}
+
+.total strong {
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.datos + .total {
+  margin-bottom: 0;
+}
+
+/* Al registrar la venta el talón se corta: es la única animación de la interfaz. */
+.entrada-cortada .entrada-talon {
+  transform: translateX(10px) rotate(2deg);
+  transform-origin: bottom left;
+  animation: cortar .5s ease-out;
+}
+
+@keyframes cortar {
+  from {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .entrada-cortada .entrada-talon {
+    animation: none;
+  }
+}
+
+/* ---------- Acceso ---------- */
+.acceso {
+  max-width: 32rem;
+  margin: 3rem auto 0;
+}
+
+.acceso .entrada {
+  grid-template-columns: 1fr 5rem;
+}
+
+.acceso h1 {
+  margin-bottom: 1.25rem;
+}
+
+.acceso .btn {
+  margin-top: .5rem;
+}
+
+.talon-marca {
+  font-family: var(--letra-titulo);
+  font-stretch: condensed;
+  font-size: 1.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+  writing-mode: vertical-rl;
+}
+
+/* ---------- Tabla de ventas ---------- */
+.tabla-ventas {
+  --bs-table-bg: transparent;
+  --bs-table-color: var(--tinta);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabla-ventas th,
+.tabla-ventas td {
+  padding: .85rem 1rem;
+  border-color: var(--niebla);
+}
+
+.tabla-ventas thead th {
+  border-bottom: 2px solid var(--pino);
+}
+
+.tabla-ventas tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.tabla-ventas td[data-titulo="Total"],
+.tabla-ventas td[data-titulo="Fecha"] {
+  white-space: nowrap;
+}
+
+.tabla-ventas .anulada td {
+  color: var(--tinta-suave);
+}
+
+.estado {
+  color: var(--pino);
+  font-weight: 600;
+}
+
+.estado-anulada {
+  color: var(--granate);
+}
+
+/* ---------- Pantallas pequeñas ---------- */
 @media (max-width: 767.98px) {
+  .barra .navbar-text {
+    display: block;
+    margin-bottom: .5rem;
+  }
+
+  /* Cada venta se muestra como una ficha en lugar de una fila que obligue a desplazarse a los lados. */
   .tabla-ventas thead {
     display: none;
   }
@@ -7,7 +449,7 @@
   .tabla-ventas tr {
     display: block;
     padding: .75rem 1rem;
-    border-bottom: 1px solid var(--bs-border-color);
+    border-bottom: 2px solid var(--niebla);
   }
 
   .tabla-ventas td {
@@ -20,6 +462,37 @@
 
   .tabla-ventas td[data-titulo]::before {
     content: attr(data-titulo);
-    color: var(--bs-secondary-color);
+    color: var(--tinta-suave);
+  }
+}
+
+@media (max-width: 479.98px) {
+  .entrada {
+    grid-template-columns: 1fr 7rem;
+  }
+
+  .entrada-cuerpo {
+    padding: 1.25rem 1rem;
+  }
+
+  .entrada-talon {
+    padding: 1.25rem .5rem;
+  }
+
+  .cupo-numero {
+    font-size: 2.25rem;
+  }
+
+  /* Giro menor para que el talón cortado no se salga de la pantalla. */
+  .entrada-cortada .entrada-talon {
+    transform: translateX(4px) rotate(1deg);
+  }
+
+  .acceso .entrada {
+    grid-template-columns: 1fr 4rem;
+  }
+
+  .acciones .btn {
+    width: 100%;
   }
 }

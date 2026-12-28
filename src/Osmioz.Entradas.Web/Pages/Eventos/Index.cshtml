@@ -5,31 +5,31 @@
     var esAdmin = User.IsInRole("Admin");
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="h3 mb-0">Eventos</h1>
+<div class="cabecera">
+    <h1>Eventos</h1>
     @if (esAdmin)
     {
         <a class="btn btn-primary" asp-page="/Eventos/Editar">Nuevo evento</a>
     }
 </div>
 
-<form method="get" class="card card-body mb-4">
+<form method="get" class="filtros">
     <div class="row g-3 align-items-end">
-        <div class="col-md-5">
+        <div class="col-md-3 col-lg-5">
             <label asp-for="Nombre" class="form-label">Nombre</label>
             <input asp-for="Nombre" class="form-control" maxlength="150" placeholder="Buscar por nombre" />
         </div>
-        <div class="col-6 col-md-2">
+        <div class="col-6 col-md-3 col-lg-2">
             <label asp-for="Desde" class="form-label">Desde</label>
             <input asp-for="Desde" class="form-control" type="date" />
         </div>
-        <div class="col-6 col-md-2">
+        <div class="col-6 col-md-3 col-lg-2">
             <label asp-for="Hasta" class="form-label">Hasta</label>
             <input asp-for="Hasta" class="form-control" type="date" />
         </div>
         <div class="col-md-3 d-flex gap-2">
-            <button class="btn btn-secondary flex-fill">Filtrar</button>
-            <a class="btn btn-outline-secondary" href="/Eventos">Limpiar</a>
+            <button class="btn btn-outline-primary flex-fill">Filtrar</button>
+            <a class="btn btn-link" href="/Eventos">Limpiar</a>
         </div>
     </div>
 </form>
@@ -40,64 +40,47 @@
 }
 else if (Model.Eventos!.Elementos.Count == 0)
 {
-    <p class="text-secondary">No hay eventos con esos filtros.</p>
+    <p class="vacio">No hay eventos con esos filtros. Prueba con otro nombre o amplía las fechas.</p>
 }
 else
 {
-    <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4">
+    <div class="entradas">
         @foreach (var evento in Model.Eventos.Elementos)
         {
-            var (estado, color) = evento switch
-            {
-                { Finalizado: true } => ("Finalizado", "secondary"),
-                { Activo: false } => ("Inactivo", "secondary"),
-                { EntradasDisponibles: <= 0 } => ("Agotado", "danger"),
-                _ => ("Activo", "success")
-            };
-            <div class="col">
-                <article class="card h-100 shadow-sm">
-                    <div class="card-body d-flex flex-column">
-                        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
-                            <h2 class="h5 mb-0 text-break">@evento.Nombre</h2>
-                            <span class="badge text-bg-@color">@estado</span>
+            <article class="entrada @(evento.SePuedeVender ? null : "entrada-cerrada")">
+                <div class="entrada-cuerpo">
+                    <h2>@evento.Nombre</h2>
+                    <p class="fecha">@Zona.MostrarLarga(evento.FechaCelebracion)</p>
+                    <p class="precio">@evento.PrecioEntrada.ToString("C")</p>
+                    <div class="ocupacion" aria-hidden="true"><span style="width: @(evento.PorcentajeVendido)%"></span></div>
+                    <p class="vendidas">@evento.EntradasVendidas.ToString("N0") @(evento.EntradasVendidas == 1 ? "vendida" : "vendidas")</p>
+                    @if (esAdmin)
+                    {
+                        <div class="d-flex gap-2 mt-3">
+                            <a class="btn btn-outline-primary btn-sm" asp-page="/Eventos/Editar" asp-route-id="@evento.Id"
+                               aria-label="Editar @evento.Nombre">Editar</a>
+                            <form method="post" asp-page-handler="Estado" asp-all-route-data="Model.RutaActual"
+                                  data-confirmar="@(evento.Activo ? $"¿Desactivar «{evento.Nombre}»? Dejará de venderse." : null)">
+                                <input type="hidden" name="id" value="@evento.Id" />
+                                <input type="hidden" name="activo" value="@(evento.Activo ? "false" : "true")" />
+                                <button class="btn btn-link btn-sm">@(evento.Activo ? "Desactivar" : "Activar")</button>
+                            </form>
                         </div>
-                        <p class="text-secondary mb-3">@Zona.Mostrar(evento.FechaCelebracion)</p>
-                        <div class="d-flex justify-content-between align-items-end mb-3">
-                            <div>
-                                <div class="display-6 lh-1">@evento.EntradasDisponibles.ToString("N0")</div>
-                                <small class="text-secondary">disponibles de @evento.CapacidadTotal.ToString("N0")</small>
-                            </div>
-                            <div class="text-end">
-                                <div class="fs-5 fw-semibold">@evento.PrecioEntrada.ToString("C")</div>
-                                <small class="text-secondary">@evento.EntradasVendidas.ToString("N0") vendidas</small>
-                            </div>
-                        </div>
-                        <div class="mt-auto">
-                            @if (esAdmin)
-                            {
-                                <div class="d-flex gap-2">
-                                    <a class="btn btn-outline-primary flex-fill" asp-page="/Eventos/Editar" asp-route-id="@evento.Id">Editar</a>
-                                    <form method="post" class="flex-fill" asp-page-handler="Estado" asp-all-route-data="Model.RutaActual"
-                                          data-confirmar="@(evento.Activo ? $"¿Desactivar «{evento.Nombre}»? Dejará de venderse." : null)">
-                                        <input type="hidden" name="id" value="@evento.Id" />
-                                        <input type="hidden" name="activo" value="@(evento.Activo ? "false" : "true")" />
-                                        <button class="btn btn-outline-secondary w-100">@(evento.Activo ? "Desactivar" : "Activar")</button>
-                                    </form>
-                                </div>
-                            }
-                            else if (evento.SePuedeVender)
-                            {
-                                <a class="btn btn-primary w-100" asp-page="/Ventas/Nueva" asp-route-eventoId="@evento.Id"
-                                   aria-label="Vender entradas de @evento.Nombre">Vender</a>
-                            }
-                            else
-                            {
-                                <button class="btn btn-secondary w-100" disabled>No disponible</button>
-                            }
-                        </div>
-                    </div>
-                </article>
-            </div>
+                    }
+                </div>
+                <div class="entrada-talon">
+                    <partial name="_Cupo" model="evento" />
+                    @if (!esAdmin && evento.SePuedeVender)
+                    {
+                        <a class="btn btn-primary" asp-page="/Ventas/Nueva" asp-route-eventoId="@evento.Id"
+                           aria-label="Vender entradas de @evento.Nombre">Vender</a>
+                    }
+                    else
+                    {
+                        <span class="talon-estado">@evento.Estado</span>
+                    }
+                </div>
+            </article>
         }
     </div>
     <partial name="_Paginador" model="new Paginador(Model.Eventos.Pagina, Model.Eventos.TotalPaginas, Model.RutaActual)" />
