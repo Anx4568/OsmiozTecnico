@@ -18,6 +18,11 @@ public record EventoDto(
     bool Finalizado)
 {
     public bool SePuedeVender => Activo && !Finalizado && EntradasDisponibles > 0;
+
+    public string Estado =>
+        Finalizado ? "Finalizado" : !Activo ? "Inactivo" : EntradasDisponibles <= 0 ? "Agotado" : "Activo";
+
+    public int PorcentajeVendido => (int)(100L * EntradasVendidas / CapacidadTotal);
 }
 
 public record VentaDto(

@@ -1,0 +1,48 @@
+@page "{id:int}"
+@model Osmioz.Entradas.Web.Pages.Ventas.DetalleModel
+@{
+    var venta = Model.Venta!;
+    var evento = Model.Evento;
+    var esVendedor = User.IsInRole("Vendedor");
+    ViewData["Title"] = venta.EstaAnulada ? "Venta anulada" : "Venta registrada";
+}
+
+<div class="columna">
+    <h1>@ViewData["Title"]</h1>
+
+    <article class="entrada @(venta.EstaAnulada ? null : "entrada-cortada") @(evento?.SePuedeVender == true ? null : "entrada-cerrada")">
+        <div class="entrada-cuerpo">
+            <h2>@venta.Evento</h2>
+            <dl class="datos">
+                <dt>Venta</dt><dd>n.º @venta.Id</dd>
+                <dt>Vendedor</dt><dd>@venta.Vendedor</dd>
+                <dt>Fecha</dt><dd>@Zona.Mostrar(venta.Fecha)</dd>
+                <dt>Entradas</dt><dd>@venta.Cantidad.ToString("N0") × @venta.PrecioUnitario.ToString("C")</dd>
+                @if (venta.FechaAnulacion is { } anulacion)
+                {
+                    <dt>Anulada</dt><dd>@Zona.Mostrar(anulacion)</dd>
+                }
+            </dl>
+            <p class="total">Total <strong>@venta.ImporteTotal.ToString("C")</strong></p>
+        </div>
+        @if (evento is not null)
+        {
+            <div class="entrada-talon">
+                <partial name="_Cupo" model="evento" />
+                @if (!evento.SePuedeVender)
+                {
+                    <span class="talon-estado">@evento.Estado</span>
+                }
+            </div>
+        }
+    </article>
+
+    <div class="acciones">
+        @if (esVendedor && evento?.SePuedeVender == true)
+        {
+            <a class="btn btn-primary" asp-page="/Ventas/Nueva" asp-route-eventoId="@venta.EventoId">Vender más de este evento</a>
+        }
+        <a class="btn btn-outline-primary" href="/Eventos">Volver a eventos</a>
+        <a class="btn btn-link" href="/Ventas">@(esVendedor ? "Ver mis ventas" : "Ver todas las ventas")</a>
+    </div>
+</div>

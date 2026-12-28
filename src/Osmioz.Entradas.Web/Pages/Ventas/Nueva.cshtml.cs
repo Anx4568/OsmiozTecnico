@@ -33,11 +33,7 @@ public class NuevaModel(EntradasApiClient api) : PageModel
 
         var resultado = await api.RegistrarVentaAsync(EventoId, Cantidad!.Value, ct);
         if (resultado.Ok)
-        {
-            var venta = resultado.Valor;
-            TempData.AvisarExito($"Venta n.º {venta.Id} registrada: {venta.EntradasTexto} para «{venta.Evento}». Total: {venta.ImporteTotal:C}.");
-            return RedirectToPage("/Ventas/Index");
-        }
+            return RedirectToPage("/Ventas/Detalle", new { id = resultado.Valor.Id });
 
         if (resultado.SinRespuesta)
         {

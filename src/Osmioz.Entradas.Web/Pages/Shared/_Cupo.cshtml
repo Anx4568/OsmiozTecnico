@@ -1,0 +1,7 @@
+@model EventoDto
+@* Cifra del talón: lo que queda por vender. *@
+<span class="cupo-numero">@Model.EntradasDisponibles.ToString("N0")</span>
+<span class="cupo-texto">
+    @(Model.Finalizado ? "sin vender" : Model.EntradasDisponibles == 1 ? "disponible" : "disponibles")
+    <span class="text-nowrap">de @Model.CapacidadTotal.ToString("N0")</span>
+</span>

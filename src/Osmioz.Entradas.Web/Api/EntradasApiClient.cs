@@ -43,6 +43,9 @@ public class EntradasApiClient(HttpClient http, ILogger<EntradasApiClient> logge
     public Task<ApiResultado<PaginaDto<VentaDto>>> ListarVentasAsync(int pagina, int tamano, CancellationToken ct) =>
         EnviarAsync<PaginaDto<VentaDto>>(HttpMethod.Get, $"api/ventas?pagina={pagina}&tamanoPagina={tamano}", null, ct);
 
+    public Task<ApiResultado<VentaDto>> ObtenerVentaAsync(int id, CancellationToken ct) =>
+        EnviarAsync<VentaDto>(HttpMethod.Get, $"api/ventas/{id}", null, ct);
+
     public Task<ApiResultado<VentaDto>> AnularVentaAsync(int id, CancellationToken ct) =>
         EnviarAsync<VentaDto>(HttpMethod.Post, $"api/ventas/{id}/anulacion", null, ct);
 
