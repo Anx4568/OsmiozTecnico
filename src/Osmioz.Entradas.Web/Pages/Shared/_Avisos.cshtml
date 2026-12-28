@@ -1,0 +1,8 @@
+@if (TempData[Avisos.Exito] is string exito)
+{
+    <div class="alert alert-success" role="status">@exito</div>
+}
+@if (TempData[Avisos.Error] is string error)
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}
