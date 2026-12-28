@@ -1,0 +1,43 @@
+@page "{id:int?}"
+@model Osmioz.Entradas.Web.Pages.Eventos.EditarModel
+@{ ViewData["Title"] = Model.Id is null ? "Nuevo evento" : "Editar evento"; }
+
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <h1 class="h3 mb-3">@ViewData["Title"]</h1>
+        @if (Model.MensajeError is not null)
+        {
+            <div class="alert alert-danger" role="alert">@Model.MensajeError</div>
+        }
+        <form method="post" class="card card-body shadow-sm">
+            <div class="mb-3">
+                <label asp-for="Datos.Nombre" class="form-label"></label>
+                <input asp-for="Datos.Nombre" class="form-control" />
+                <span asp-validation-for="Datos.Nombre" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Datos.Fecha" class="form-label"></label>
+                <input asp-for="Datos.Fecha" class="form-control" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" />
+                <span asp-validation-for="Datos.Fecha" class="text-danger small"></span>
+            </div>
+            <div class="row">
+                <div class="col-sm-6 mb-3">
+                    <label asp-for="Datos.Precio" class="form-label"></label>
+                    <input asp-for="Datos.Precio" class="form-control" type="number" step="0.01" min="0" />
+                    <span asp-validation-for="Datos.Precio" class="text-danger small"></span>
+                </div>
+                <div class="col-sm-6 mb-3">
+                    <label asp-for="Datos.Capacidad" class="form-label"></label>
+                    <input asp-for="Datos.Capacidad" class="form-control" type="number" min="1" />
+                    <span asp-validation-for="Datos.Capacidad" class="text-danger small"></span>
+                </div>
+            </div>
+            <div class="d-flex gap-2">
+                <button class="btn btn-primary">Guardar</button>
+                <a class="btn btn-outline-secondary" asp-page="/Eventos/Index" asp-route-id="">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }
