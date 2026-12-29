@@ -19,6 +19,7 @@
             @if (evento.SePuedeVender)
             {
                 <form method="post">
+                    <input type="hidden" asp-for="Clave" autocomplete="off" />
                     <label asp-for="Cantidad" class="form-label">Cantidad de entradas a @evento.PrecioEntrada.ToString("C")</label>
                     <input asp-for="Cantidad" class="form-control form-control-lg" type="number" min="1" inputmode="numeric" autofocus
                            data-precio="@evento.PrecioEntrada.ToString(System.Globalization.CultureInfo.InvariantCulture)" />

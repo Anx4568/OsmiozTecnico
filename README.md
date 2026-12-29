@@ -106,7 +106,7 @@ En Swagger: ejecuta `POST /api/auth/login`, copia el `token`, pulsa **Authorize*
 | `POST /api/eventos` | Admin | 201 | 400 |
 | `PUT /api/eventos/{id}` | Admin | 200 | 400, 404, 409 |
 | `PATCH /api/eventos/{id}/estado` | Admin | 204 | 400, 404 |
-| `POST /api/ventas` | Vendedor | 201 | 400, 404, 409 |
+| `POST /api/ventas` | Vendedor | 201, o 200 si es una repetición | 400, 404, 409 |
 | `GET /api/ventas?pagina=&tamanoPagina=` | Ambos (el vendedor, solo las suyas) | 200 | 400 |
 | `GET /api/ventas/{id}` | Ambos (el vendedor, solo las suyas) | 200 | 404 |
 | `POST /api/ventas/{id}/anulacion` | Admin | 200 | 404, 409 |
@@ -117,7 +117,7 @@ Salvo el login, todos pueden responder además 401 o 403.
 
 | Código | Cuándo | Por qué |
 |---|---|---|
-| 200 OK | Consultas, login, edición y anulación | La operación terminó y la respuesta lleva el recurso actualizado |
+| 200 OK | Consultas, login, edición, anulación y venta repetida con la misma clave | La operación terminó y la respuesta lleva el recurso; en la venta repetida no se creó nada nuevo, por eso no es 201 |
 | 201 Created | Evento o venta creados | Nace un recurso; la cabecera `Location` indica dónde consultarlo |
 | 204 No Content | Activar o desactivar un evento | Salió bien y no hay nada nuevo que devolver |
 | 400 Bad Request | Datos ausentes o mal formados, cantidad menor que 1, fecha pasada al crear un evento | La petición es incorrecta en sí misma; repetirla igual siempre fallará |
@@ -146,6 +146,7 @@ var parametros = new DynamicParameters();
 parametros.Add("@EventoId", request.EventoId, DbType.Int32);
 parametros.Add("@VendedorId", vendedorId, DbType.Int32); // sale del token
 parametros.Add("@Cantidad", request.Cantidad, DbType.Int32);
+parametros.Add("@ClaveIdempotencia", claveIdempotencia, DbType.Guid);
 parametros.Add("@Resultado", dbType: DbType.Int32, direction: ParameterDirection.Output);
 parametros.Add("@VentaId", dbType: DbType.Int32, direction: ParameterDirection.Output);
 parametros.Add("@Disponibles", dbType: DbType.Int32, direction: ParameterDirection.Output);
@@ -161,6 +162,12 @@ El procedimiento devuelve en `@Resultado` si la venta se registró o por qué se
 Dentro de una transacción, el procedimiento lee el evento con `UPDLOCK`. Si llegan dos ventas del mismo evento, la segunda
 espera a que termine la primera y calcula el cupo cuando esa venta ya cuenta. Las ventas de eventos distintos no se esperan entre sí.
 
+### Repetir una venta sin duplicarla
+
+`POST /api/ventas` acepta la cabecera opcional `Idempotency-Key` con un GUID. Si la conexión se corta y el cliente repite la
+petición con la misma clave, recibe la venta original con 200 y no se crea otra. La misma clave con otros datos da 409.
+La interfaz genera una clave por formulario y reintenta una vez si la API no responde.
+
 ## Pruebas
 
 ```powershell
@@ -173,6 +180,7 @@ que se borra y se vuelve a crear con los scripts de `database/`. No hace falta c
 - 40 ventas simultáneas sobre un cupo de 5: se registran exactamente 5.
 - El total y el vendedor enviados por el cliente se ignoran.
 - Anular devuelve el cupo y solo funciona una vez, también con 10 anulaciones simultáneas.
+- 20 envíos simultáneos con la misma clave de idempotencia crean una sola venta.
 - Cada vendedor ve solo sus ventas, y los roles se respetan en los endpoints.
 
 Para usar otra instancia, define `OSMIOZ_TEST_CONNECTION` con su cadena de conexión.
@@ -195,8 +203,6 @@ Para usar otra instancia, define `OSMIOZ_TEST_CONNECTION` con su cadena de conex
 
 ## Pendiente
 
-- **Idempotencia al vender:** si se corta la conexión tras guardar la venta, repetir la petición crearía otra. La interfaz avisa de que
-  se revise antes de repetir; la solución completa es una clave de idempotencia por venta.
 - **Límite de intentos de login** contra ataques de fuerza bruta.
 - **HTTPS:** los perfiles de desarrollo usan HTTP para no depender de certificados locales. En producción es obligatorio.
 - **Gestión de usuarios:** solo existen los de prueba.

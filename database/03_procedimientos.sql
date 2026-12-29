@@ -14,16 +14,19 @@ GO
         3 = el evento ya se celebró
         4 = no quedan entradas suficientes
         5 = cantidad no válida
+        6 = la venta ya estaba registrada con esa clave: @VentaId es la original y no se crea otra
+        7 = el vendedor ya usó esa clave en una venta con otros datos
 
     @Disponibles devuelve el cupo que queda: tras la venta si salió bien, o el actual si no alcanzó.
 */
 CREATE OR ALTER PROCEDURE dbo.usp_Venta_Registrar
-    @EventoId    INT,
-    @VendedorId  INT,
-    @Cantidad    INT,
-    @Resultado   INT OUTPUT,
-    @VentaId     INT OUTPUT,
-    @Disponibles INT OUTPUT
+    @EventoId          INT,
+    @VendedorId        INT,
+    @Cantidad          INT,
+    @Resultado         INT OUTPUT,
+    @VentaId           INT OUTPUT,
+    @Disponibles       INT OUTPUT,
+    @ClaveIdempotencia UNIQUEIDENTIFIER = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -47,6 +50,20 @@ BEGIN
     FROM dbo.Eventos WITH (UPDLOCK, ROWLOCK)
     WHERE Id = @EventoId;
 
+    -- Con el evento ya bloqueado, un reintento simultáneo encuentra aquí la venta original.
+    -- Va antes que las demás reglas: repetir una venta que agotó el cupo debe devolverla, no rechazarla.
+    IF @ClaveIdempotencia IS NOT NULL
+        SELECT @VentaId = Id,
+               @Resultado = CASE WHEN EventoId = @EventoId AND Cantidad = @Cantidad THEN 6 ELSE 7 END
+        FROM dbo.Ventas
+        WHERE VendedorId = @VendedorId AND ClaveIdempotencia = @ClaveIdempotencia;
+
+    IF @Resultado <> 0
+    BEGIN
+        COMMIT TRANSACTION;
+        RETURN;
+    END;
+
     IF @Capacidad IS NULL
         SET @Resultado = 1;
     ELSE IF @Activo = 0
@@ -64,8 +81,8 @@ BEGIN
             SET @Resultado = 4;
         ELSE
         BEGIN
-            INSERT INTO dbo.Ventas (EventoId, VendedorId, Cantidad, PrecioUnitario, ImporteTotal)
-            VALUES (@EventoId, @VendedorId, @Cantidad, @Precio, @Cantidad * @Precio);
+            INSERT INTO dbo.Ventas (EventoId, VendedorId, Cantidad, PrecioUnitario, ImporteTotal, ClaveIdempotencia)
+            VALUES (@EventoId, @VendedorId, @Cantidad, @Precio, @Cantidad * @Precio, @ClaveIdempotencia);
 
             SET @VentaId = CONVERT(INT, SCOPE_IDENTITY());
             SET @Disponibles = @Disponibles - @Cantidad;

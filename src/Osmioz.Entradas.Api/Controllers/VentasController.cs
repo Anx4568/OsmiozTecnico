@@ -13,17 +13,26 @@ namespace Osmioz.Entradas.Api.Controllers;
 public class VentasController(VentaService ventas) : ControllerBase
 {
     /// <summary>Registra una venta a nombre del vendedor autenticado. Solo Vendedor.</summary>
+    /// <param name="request">Evento y cantidad de entradas.</param>
+    /// <param name="claveIdempotencia">
+    /// GUID opcional. Si se repite la petición con la misma clave, devuelve la venta original con 200 y no crea otra.
+    /// </param>
+    /// <param name="ct"></param>
     [HttpPost]
     [Authorize(Roles = Roles.Vendedor)]
     [ProducesResponseType<VentaDto>(StatusCodes.Status201Created)]
+    [ProducesResponseType<VentaDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
-    public async Task<ActionResult<VentaDto>> Registrar(RegistrarVentaRequest request, CancellationToken ct)
+    public async Task<ActionResult<VentaDto>> Registrar(
+        RegistrarVentaRequest request,
+        [FromHeader(Name = "Idempotency-Key")] Guid? claveIdempotencia,
+        CancellationToken ct)
     {
-        var venta = await ventas.RegistrarAsync(request, User.ObtenerUsuarioId(), ct);
-        return CreatedAtAction(nameof(Obtener), new { id = venta.Id }, venta);
+        var (venta, creada) = await ventas.RegistrarAsync(request, User.ObtenerUsuarioId(), claveIdempotencia, ct);
+        return creada ? CreatedAtAction(nameof(Obtener), new { id = venta.Id }, venta) : venta;
     }
 
     /// <summary>Lista ventas: todas para Admin, solo las propias para Vendedor.</summary>

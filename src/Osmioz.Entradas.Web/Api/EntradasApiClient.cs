@@ -37,8 +37,18 @@ public class EntradasApiClient(HttpClient http, ILogger<EntradasApiClient> logge
     public Task<ApiResultado<object>> CambiarEstadoEventoAsync(int id, bool activo, CancellationToken ct) =>
         EnviarAsync<object>(HttpMethod.Patch, $"api/eventos/{id}/estado", new { activo }, ct);
 
-    public Task<ApiResultado<VentaDto>> RegistrarVentaAsync(int eventoId, int cantidad, CancellationToken ct) =>
-        EnviarAsync<VentaDto>(HttpMethod.Post, "api/ventas", new { eventoId, cantidad }, ct);
+    /// <summary>
+    /// Si la API no responde, repite la petición una vez. Es seguro porque lleva la misma clave:
+    /// si la primera llegó a guardarse, la API devuelve esa venta en lugar de crear otra.
+    /// </summary>
+    public async Task<ApiResultado<VentaDto>> RegistrarVentaAsync(int eventoId, int cantidad, Guid clave, CancellationToken ct)
+    {
+        Task<ApiResultado<VentaDto>> Enviar() =>
+            EnviarAsync<VentaDto>(HttpMethod.Post, "api/ventas", new { eventoId, cantidad }, ct, claveIdempotencia: clave);
+
+        var resultado = await Enviar();
+        return resultado.SinRespuesta ? await Enviar() : resultado;
+    }
 
     public Task<ApiResultado<PaginaDto<VentaDto>>> ListarVentasAsync(int pagina, int tamano, CancellationToken ct) =>
         EnviarAsync<PaginaDto<VentaDto>>(HttpMethod.Get, $"api/ventas?pagina={pagina}&tamanoPagina={tamano}", null, ct);
@@ -50,13 +60,15 @@ public class EntradasApiClient(HttpClient http, ILogger<EntradasApiClient> logge
         EnviarAsync<VentaDto>(HttpMethod.Post, $"api/ventas/{id}/anulacion", null, ct);
 
     private async Task<ApiResultado<T>> EnviarAsync<T>(
-        HttpMethod metodo, string ruta, object? cuerpo, CancellationToken ct, bool esLogin = false) where T : class
+        HttpMethod metodo, string ruta, object? cuerpo, CancellationToken ct, bool esLogin = false, Guid? claveIdempotencia = null) where T : class
     {
         try
         {
             using var peticion = new HttpRequestMessage(metodo, ruta);
             if (cuerpo is not null)
                 peticion.Content = JsonContent.Create(cuerpo);
+            if (claveIdempotencia is { } clave)
+                peticion.Headers.Add("Idempotency-Key", clave.ToString());
 
             using var respuesta = await http.SendAsync(peticion, ct);
 

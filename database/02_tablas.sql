@@ -54,3 +54,14 @@ CREATE TABLE dbo.Ventas
     INDEX IX_Ventas_Vendedor_Fecha (VendedorId, Fecha DESC)
 );
 GO
+
+-- Clave que envía el cliente para poder repetir una petición sin duplicar la venta.
+-- Se agrega aparte para que el script también actualice una base creada antes de que existiera.
+IF COL_LENGTH(N'dbo.Ventas', N'ClaveIdempotencia') IS NULL
+    ALTER TABLE dbo.Ventas ADD ClaveIdempotencia UNIQUEIDENTIFIER NULL;
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UX_Ventas_Vendedor_Clave' AND object_id = OBJECT_ID(N'dbo.Ventas'))
+    CREATE UNIQUE INDEX UX_Ventas_Vendedor_Clave ON dbo.Ventas (VendedorId, ClaveIdempotencia)
+    WHERE ClaveIdempotencia IS NOT NULL;
+GO

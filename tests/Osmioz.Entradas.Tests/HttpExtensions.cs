@@ -10,6 +10,16 @@ public static class HttpExtensions
     public static Task<HttpResponseMessage> VenderAsync(this HttpClient cliente, int eventoId, int cantidad) =>
         cliente.PostAsJsonAsync("/api/ventas", new { eventoId, cantidad });
 
+    public static async Task<HttpResponseMessage> VenderConClaveAsync(this HttpClient cliente, Guid clave, int eventoId, int cantidad)
+    {
+        using var peticion = new HttpRequestMessage(HttpMethod.Post, "/api/ventas")
+        {
+            Content = JsonContent.Create(new { eventoId, cantidad })
+        };
+        peticion.Headers.Add("Idempotency-Key", clave.ToString());
+        return await cliente.SendAsync(peticion);
+    }
+
     public static async Task<VentaDto> VenderConExitoAsync(this HttpClient cliente, int eventoId, int cantidad)
     {
         var respuesta = await cliente.VenderAsync(eventoId, cantidad);

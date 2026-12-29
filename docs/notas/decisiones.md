@@ -20,3 +20,5 @@ resumen: Interpretación de los puntos abiertos del enunciado.
   siguientes pasos. Es una redirección, así que recargar la página no repite la venta.
 - **Diseño:** cada evento es una entrada con talón perforado y el talón lleva el cupo; amarillo significa que se puede
   vender. Es CSS propio en `wwwroot/css/site.css` sobre Bootstrap, sin fuentes ni librerías externas.
+- **Repetir una venta:** la cabecera `Idempotency-Key` se guarda con la venta y es única por vendedor. El procedimiento la busca
+  antes de validar el cupo, para que repetir la venta que lo agotó devuelva la original.

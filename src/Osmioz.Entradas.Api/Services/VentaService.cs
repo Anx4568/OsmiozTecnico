@@ -1,6 +1,7 @@
 using System.Data;
 using System.Linq.Expressions;
 using Dapper;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Osmioz.Entradas.Api.Data;
 using Osmioz.Entradas.Api.Dtos;
@@ -11,6 +12,9 @@ namespace Osmioz.Entradas.Api.Services;
 
 public class VentaService(EntradasDbContext db, ILogger<VentaService> logger)
 {
+    /// <summary>Número de error de SQL Server al repetir un valor en un índice único.</summary>
+    private const int IndiceUnicoDuplicado = 2601;
+
     private static readonly Expression<Func<Venta, VentaDto>> ADto = v => new VentaDto(
         v.Id,
         v.EventoId,
@@ -24,28 +28,43 @@ public class VentaService(EntradasDbContext db, ILogger<VentaService> logger)
         v.FechaAnulacion);
 
     /// <summary>Registra la venta con el procedimiento almacenado, que bloquea el evento y controla el cupo.</summary>
-    public async Task<VentaDto> RegistrarAsync(RegistrarVentaRequest request, int vendedorId, CancellationToken ct)
+    /// <returns>La venta, y si se creó ahora o ya existía con la misma clave de idempotencia.</returns>
+    public async Task<(VentaDto Venta, bool Creada)> RegistrarAsync(
+        RegistrarVentaRequest request, int vendedorId, Guid? claveIdempotencia, CancellationToken ct)
     {
         var parametros = new DynamicParameters();
         parametros.Add("@EventoId", request.EventoId, DbType.Int32);
         parametros.Add("@VendedorId", vendedorId, DbType.Int32);
         parametros.Add("@Cantidad", request.Cantidad, DbType.Int32);
+        parametros.Add("@ClaveIdempotencia", claveIdempotencia, DbType.Guid);
         parametros.Add("@Resultado", dbType: DbType.Int32, direction: ParameterDirection.Output);
         parametros.Add("@VentaId", dbType: DbType.Int32, direction: ParameterDirection.Output);
         parametros.Add("@Disponibles", dbType: DbType.Int32, direction: ParameterDirection.Output);
 
-        await db.Database.GetDbConnection().ExecuteAsync(new CommandDefinition(
-            "dbo.usp_Venta_Registrar", parametros, commandType: CommandType.StoredProcedure, cancellationToken: ct));
+        try
+        {
+            await db.Database.GetDbConnection().ExecuteAsync(new CommandDefinition(
+                "dbo.usp_Venta_Registrar", parametros, commandType: CommandType.StoredProcedure, cancellationToken: ct));
+        }
+        catch (SqlException ex) when (ex.Number == IndiceUnicoDuplicado)
+        {
+            // La misma clave usada a la vez en dos eventos distintos: los bloqueos no coinciden y decide el índice.
+            throw ClaveReutilizada();
+        }
 
         var resultado = (ResultadoVenta)parametros.Get<int>("@Resultado");
-        if (resultado != ResultadoVenta.Registrada)
+        if (resultado is not (ResultadoVenta.Registrada or ResultadoVenta.YaRegistrada))
             throw AExcepcion(resultado, request, parametros.Get<int?>("@Disponibles"));
 
         var ventaId = parametros.Get<int>("@VentaId");
-        logger.LogInformation("Venta {VentaId} registrada: evento {EventoId}, {Cantidad} entradas, vendedor {VendedorId}",
-            ventaId, request.EventoId, request.Cantidad, vendedorId);
+        var creada = resultado == ResultadoVenta.Registrada;
+        if (creada)
+            logger.LogInformation("Venta {VentaId} registrada: evento {EventoId}, {Cantidad} entradas, vendedor {VendedorId}",
+                ventaId, request.EventoId, request.Cantidad, vendedorId);
+        else
+            logger.LogInformation("Petición repetida: se devuelve la venta {VentaId} sin crear otra", ventaId);
 
-        return await db.Ventas.AsNoTracking().Where(v => v.Id == ventaId).Select(ADto).SingleAsync(ct);
+        return (await db.Ventas.AsNoTracking().Where(v => v.Id == ventaId).Select(ADto).SingleAsync(ct), creada);
     }
 
     /// <summary>Si se indica <paramref name="vendedorId"/>, limita el resultado a las ventas de ese vendedor.</summary>
@@ -88,6 +107,10 @@ public class VentaService(EntradasDbContext db, ILogger<VentaService> logger)
     private static ReglaNegocioException NoExiste(int id) =>
         ReglaNegocioException.NoEncontrado("venta_no_existe", $"No existe la venta {id}.");
 
+    private static ReglaNegocioException ClaveReutilizada() =>
+        ReglaNegocioException.Conflicto("clave_reutilizada",
+            "Esta venta ya se envió con otros datos. Revisa tus ventas antes de repetirla.");
+
     private static Exception AExcepcion(ResultadoVenta resultado, RegistrarVentaRequest request, int? disponibles) => resultado switch
     {
         ResultadoVenta.EventoNoExiste =>
@@ -103,6 +126,7 @@ public class VentaService(EntradasDbContext db, ILogger<VentaService> logger)
                 $"No hay cupo suficiente: pediste {request.Cantidad} y quedan {disponibles}."),
         ResultadoVenta.CantidadInvalida =>
             ReglaNegocioException.DatoInvalido("cantidad_invalida", "La cantidad debe ser 1 o mayor."),
+        ResultadoVenta.ClaveReutilizada => ClaveReutilizada(),
         _ => new InvalidOperationException($"usp_Venta_Registrar devolvió un resultado desconocido: {resultado}.")
     };
 
@@ -114,6 +138,8 @@ public class VentaService(EntradasDbContext db, ILogger<VentaService> logger)
         EventoInactivo = 2,
         EventoFinalizado = 3,
         CupoInsuficiente = 4,
-        CantidadInvalida = 5
+        CantidadInvalida = 5,
+        YaRegistrada = 6,
+        ClaveReutilizada = 7
     }
 }
