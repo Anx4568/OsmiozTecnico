@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 
@@ -18,6 +19,8 @@ public class ManejadorErrores(IProblemDetailsService problemDetails, ILogger<Man
             logger.LogWarning("{Metodo} {Ruta} rechazada: {Codigo}", http.Request.Method, http.Request.Path, regla.Codigo);
             problema = new ProblemDetails { Status = regla.Status, Detail = regla.Message };
             problema.Extensions["codigo"] = regla.Codigo;
+            if (regla.ReintentarEn is { } espera)
+                http.Response.Headers.RetryAfter = Math.Ceiling(espera.TotalSeconds).ToString(CultureInfo.InvariantCulture);
         }
         else
         {

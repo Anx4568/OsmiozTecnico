@@ -8,6 +8,9 @@ public class ReglaNegocioException(int status, string codigo, string mensaje) : 
     /// <summary>Identificador estable para que el cliente distinga el motivo sin leer el texto.</summary>
     public string Codigo { get; } = codigo;
 
+    /// <summary>Tiempo de espera que se informa en la cabecera Retry-After.</summary>
+    public TimeSpan? ReintentarEn { get; private init; }
+
     public static ReglaNegocioException DatoInvalido(string codigo, string mensaje) =>
         new(StatusCodes.Status400BadRequest, codigo, mensaje);
 
@@ -16,4 +19,7 @@ public class ReglaNegocioException(int status, string codigo, string mensaje) : 
 
     public static ReglaNegocioException Conflicto(string codigo, string mensaje) =>
         new(StatusCodes.Status409Conflict, codigo, mensaje);
+
+    public static ReglaNegocioException DemasiadosIntentos(string codigo, string mensaje, TimeSpan reintentarEn) =>
+        new(StatusCodes.Status429TooManyRequests, codigo, mensaje) { ReintentarEn = reintentarEn };
 }

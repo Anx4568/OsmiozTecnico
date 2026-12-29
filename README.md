@@ -100,7 +100,7 @@ En Swagger: ejecuta `POST /api/auth/login`, copia el `token`, pulsa **Authorize*
 
 | Verbo y ruta | Rol | Éxito | Errores propios |
 |---|---|---|---|
-| `POST /api/auth/login` | Público | 200 | 400, 401 |
+| `POST /api/auth/login` | Público | 200 | 400, 401, 429 |
 | `GET /api/eventos?nombre=&desde=&hasta=&pagina=&tamanoPagina=` | Ambos | 200 | 400 |
 | `GET /api/eventos/{id}` | Ambos | 200 | 404 |
 | `POST /api/eventos` | Admin | 201 | 400 |
@@ -125,6 +125,7 @@ Salvo el login, todos pueden responder además 401 o 403.
 | 403 Forbidden | El rol no permite la acción | Sabemos quién es, pero no tiene permiso |
 | 404 Not Found | El evento o la venta no existe, o la venta es de otro vendedor | En el caso de la venta ajena, un 403 revelaría que existe |
 | 409 Conflict | Sin cupo, evento inactivo o pasado, venta ya anulada, capacidad menor que lo vendido | La petición es válida, pero choca con el estado actual del recurso |
+| 429 Too Many Requests | Más de 5 intentos de login de un usuario en 5 minutos | Frena quien prueba contraseñas; `Retry-After` indica cuánto esperar |
 | 500 Internal Server Error | Fallo inesperado | El detalle queda en el log y el cliente recibe un mensaje genérico |
 
 `PUT` reemplaza los datos del evento, `PATCH` cambia solo su estado y la anulación es un `POST` porque registra una acción
@@ -181,6 +182,7 @@ que se borra y se vuelve a crear con los scripts de `database/`. No hace falta c
 - El total y el vendedor enviados por el cliente se ignoran.
 - Anular devuelve el cupo y solo funciona una vez, también con 10 anulaciones simultáneas.
 - 20 envíos simultáneos con la misma clave de idempotencia crean una sola venta.
+- Tras 5 fallos de login, el usuario queda bloqueado temporalmente.
 - Cada vendedor ve solo sus ventas, y los roles se respetan en los endpoints.
 
 Para usar otra instancia, define `OSMIOZ_TEST_CONNECTION` con su cadena de conexión.
@@ -198,12 +200,15 @@ Para usar otra instancia, define `OSMIOZ_TEST_CONNECTION` con su cadena de conex
 - **Se puede anular una venta de un evento ya celebrado**, porque el enunciado no lo limita.
 - **La capacidad no puede bajar de lo vendido.** La edición usa el mismo bloqueo que la venta.
 - **Fechas en UTC** en la base y la API; la interfaz las muestra en la zona de `ZonaHoraria` (`America/Lima` por defecto).
+- **El límite de login es por usuario y no por IP**, porque la interfaz llama a la API desde el servidor y todos los vendedores
+  comparten su dirección. A cambio, alguien puede bloquear a otro usuario durante unos minutos fallando a propósito.
 - **El JWT se guarda en una cookie `HttpOnly` cifrada** en la interfaz, fuera del alcance del JavaScript de la página.
 - **Scripts SQL en vez de migraciones**, para que el esquema y el procedimiento se puedan revisar y ejecutar sin .NET.
 
 ## Pendiente
 
-- **Límite de intentos de login** contra ataques de fuerza bruta.
+- **Límite de login compartido:** la cuenta de intentos vive en la memoria de la API. Con varias instancias haría falta un
+  almacén común, como Redis.
 - **HTTPS:** los perfiles de desarrollo usan HTTP para no depender de certificados locales. En producción es obligatorio.
 - **Gestión de usuarios:** solo existen los de prueba.
 - **Integración continua** que ejecute las pruebas en cada push.

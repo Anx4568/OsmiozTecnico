@@ -2,6 +2,7 @@ using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
@@ -21,6 +22,13 @@ builder.Services.AddDbContext<EntradasDbContext>((servicios, options) =>
     options.UseSqlServer(servicios.GetRequiredService<IConfiguration>().GetConnectionString("Entradas")));
 
 builder.Services.AddSingleton<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();
+builder.Services.AddMemoryCache();
+builder.Services.TryAddSingleton(TimeProvider.System);
+builder.Services.AddOptions<LimiteLoginOptions>()
+    .BindConfiguration(LimiteLoginOptions.Seccion)
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+builder.Services.AddSingleton<LimitadorLogin>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<EventoService>();
 builder.Services.AddScoped<VentaService>();

@@ -9,6 +9,7 @@ using Microsoft.IdentityModel.Tokens;
 using Osmioz.Entradas.Api.Data;
 using Osmioz.Entradas.Api.Dtos;
 using Osmioz.Entradas.Api.Entities;
+using Osmioz.Entradas.Api.Errors;
 using Osmioz.Entradas.Api.Seguridad;
 
 namespace Osmioz.Entradas.Api.Services;
@@ -17,6 +18,7 @@ public class AuthService(
     EntradasDbContext db,
     IPasswordHasher<Usuario> hasher,
     IOptions<JwtOptions> opciones,
+    LimitadorLogin limitador,
     ILogger<AuthService> logger)
 {
     /// <summary>Devuelve null si las credenciales no son válidas, sin indicar cuál de los dos datos falló.</summary>
@@ -25,6 +27,16 @@ public class AuthService(
         var usuario = await db.Usuarios.AsNoTracking()
             .SingleOrDefaultAsync(u => u.NombreUsuario == request.Usuario, ct);
 
+        // Por id si el usuario existe: SQL Server da por iguales variantes como "admin" y "ADMIN ".
+        // Los que no existen también se limitan, para que la respuesta no revele cuáles son reales.
+        var clave = usuario is null ? $"nombre:{request.Usuario.Trim().ToUpperInvariant()}" : $"id:{usuario.Id}";
+        if (limitador.Anotar(clave) is { } espera)
+        {
+            var minutos = (int)Math.Ceiling(espera.TotalMinutes);
+            throw ReglaNegocioException.DemasiadosIntentos("demasiados_intentos",
+                $"Demasiados intentos. Prueba de nuevo en {(minutos == 1 ? "1 minuto" : $"{minutos} minutos")}.", espera);
+        }
+
         if (usuario is null ||
             hasher.VerifyHashedPassword(usuario, usuario.PasswordHash, request.Password) == PasswordVerificationResult.Failed)
         {
@@ -32,6 +44,7 @@ public class AuthService(
             return null;
         }
 
+        limitador.Reiniciar(clave);
         logger.LogInformation("Inicio de sesión del usuario {UsuarioId} ({Rol})", usuario.Id, usuario.Rol);
         return CrearToken(usuario);
     }
