@@ -1,5 +1,7 @@
 # Osmioz Entradas
 
+[![Pruebas](https://github.com/Anx4568/OsmiozTecnico/actions/workflows/pruebas.yml/badge.svg)](https://github.com/Anx4568/OsmiozTecnico/actions/workflows/pruebas.yml)
+
 Venta de entradas para eventos con cupo limitado y varios vendedores a la vez.
 Incluye una API REST en ASP.NET Core, una base de datos SQL Server y una interfaz en Razor Pages que consume la API.
 
@@ -185,6 +187,8 @@ que se borra y se vuelve a crear con los scripts de `database/`. No hace falta c
 - Tras 5 fallos de login, el usuario queda bloqueado temporalmente.
 - Cada vendedor ve solo sus ventas, y los roles se respetan en los endpoints.
 
+GitHub Actions las ejecuta en cada push a `main` y en cada pull request, contra SQL Server 2022 en Docker.
+
 Para usar otra instancia, define `OSMIOZ_TEST_CONNECTION` con su cadena de conexión.
 
 ## Decisiones
@@ -211,4 +215,3 @@ Para usar otra instancia, define `OSMIOZ_TEST_CONNECTION` con su cadena de conex
   almacén común, como Redis.
 - **HTTPS:** los perfiles de desarrollo usan HTTP para no depender de certificados locales. En producción es obligatorio.
 - **Gestión de usuarios:** solo existen los de prueba.
-- **Integración continua** que ejecute las pruebas en cada push.

@@ -12,3 +12,5 @@ scripts de `database/` en cada ejecución. Se usa SQL Server y no un proveedor e
 son los bloqueos y el procedimiento.
 
 Otra instancia: variable `OSMIOZ_TEST_CONNECTION`. El nombre de la base se fija siempre a `OsmiozEntradas_Test`.
+
+En GitHub las ejecuta `.github/workflows/pruebas.yml` sobre Linux, con SQL Server 2022 en Docker.

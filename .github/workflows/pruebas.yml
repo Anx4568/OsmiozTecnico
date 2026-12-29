@@ -1,0 +1,43 @@
+name: Pruebas
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      # La contraseña se genera en cada ejecución: el contenedor es temporal y no hace falta guardar un secreto.
+      - name: Arrancar SQL Server
+        run: |
+          clave="Aa1-$(openssl rand -hex 16)"
+          echo "::add-mask::$clave"
+          docker run -d --name sql -p 1433:1433 -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD="$clave" mcr.microsoft.com/mssql/server:2022-latest
+          echo "OSMIOZ_TEST_CONNECTION=Server=localhost,1433;User Id=sa;Password=$clave;TrustServerCertificate=true" >> "$GITHUB_ENV"
+
+      - name: Compilar
+        run: dotnet build OsmiozEntradas.sln --configuration Release
+
+      - name: Esperar a SQL Server
+        run: |
+          for intento in $(seq 60); do
+            docker logs sql 2>&1 | grep -q "SQL Server is now ready for client connections" && exit 0
+            sleep 1
+          done
+          docker logs sql
+          exit 1
+
+      - name: Probar
+        run: dotnet test OsmiozEntradas.sln --configuration Release --no-build
